@@ -97,6 +97,7 @@ test("a fast writer is slowed down, nothing is lost", async () => {
 		`echo 'text t done' >&3; echo 'get t text' >&3; echo 'add a-b p a' >&3; read -r line <&3; echo "$line"; ` +
 		`read -r line <&3; echo "$line"; exec 3>&-`, 60000);
 	assert.deepEqual(output.split("\n"), ["value t text done", "error add a-b: no element a"]);
+	assert.ok(await page.eval("ioDom.vm.vsock.stats.bytesIn") > 40000 * 88);
 	console.log(`40000 lines in ${Date.now() - start} ms`);
 });
 

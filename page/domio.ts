@@ -343,7 +343,7 @@ button:hover { background: var(--io-raised, #2a363c); color: var(--io-ink, #e8e6
 /** How plain elements look in a window. :where() lets any rule of a program win. */
 const CONTENT_CSS = `
 :host { display: block; }
-#root { padding: 14px 16px; outline: none; overflow-wrap: break-word; }
+#root { max-width: 100%; padding: 14px 16px; outline: none; overflow-wrap: break-word; }
 *, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 :where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, pre, figure, blockquote, table, fieldset) { margin: 0 0 10px; }

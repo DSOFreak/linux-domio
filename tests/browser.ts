@@ -275,14 +275,16 @@ export class Guest {
 		// Marks around the output; the quotes keep the echo of the command line
 		// itself from matching
 		await this.type(`echo "@""${id}<"; ${command}; echo "@""${id}>$?"\r`);
-		const marks = new RegExp(`@${id}<\n([^]*?)@${id}>(\\d+)`);
 		const end = Date.now() + timeout;
 		for (;;) {
 			const screen = await this.screen();
-			const match = marks.exec(screen);
+			const match = new RegExp(`@${id}>(\\d+)`).exec(screen);
 			if (match) {
-				if (match[2] !== "0") throw new Error(`exit code ${match[2]}: ${command}\n${match[1]}`);
-				return match[1]!.trimEnd();
+				// `clear` takes the first mark with it
+				const start = screen.indexOf(`@${id}<\n`);
+				const output = screen.slice(start < 0 ? 0 : start + `@${id}<\n`.length, match.index).trimEnd();
+				if (match[1] !== "0") throw new Error(`exit code ${match[1]}: ${command}\n${output}`);
+				return output;
 			}
 			if (Date.now() > end) throw new Error(`timeout: ${command}\n${screen.slice(-2000)}`);
 			await sleep(50);

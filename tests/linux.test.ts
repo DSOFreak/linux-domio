@@ -30,6 +30,9 @@ before(async () => {
 after(() => browser?.stop());
 
 test("an empty IO-DOM says how to start", async () => {
+	// The snow globe, if it is there, takes the place of the hint
+	await guest.run("[ ! -e /sys/class/snowglobe ] || echo 0 > /sys/class/snowglobe/globe0/enable");
+	await page.waitFor(`!document.querySelector(".background")?.childElementCount`);
 	assert.match(await page.eval(`document.getElementById("hint").innerText`), /^Type .* in the terminal/);
 	assert.notEqual(await page.eval(`getComputedStyle(document.getElementById("hint")).display`), "none");
 	await shot("empty");

@@ -379,6 +379,10 @@ function styleSheet(css: string): CSSStyleSheet {
 
 /** Space between windows and around them, in pixels. */
 const GAP = 16;
+/** Height of a title bar, at most. */
+const BAR = 41;
+/** A window is not made lower than this to fit in. */
+const MIN_HEIGHT = 160;
 
 interface Box { x: number; y: number; w: number; h: number }
 
@@ -421,16 +425,14 @@ class Desk {
 	/** The pane or a window changed its size, or a window is gone. */
 	arrange() {
 		for (const frame of this.frames) {
-			frame.show();
-			if (frame.moved) continue;
-			const others = this.others(frame);
-			const now = this.covering(frame.box, others);
-			if (!now) continue;
-			const place = this.findPlace(frame.box, others);
-			if (this.covering({ ...frame.box, ...place }, others) < now) {
-				frame.wanted = place;
-				frame.show();
+			frame.measure();
+			if (!frame.moved) {
+				const others = this.others(frame);
+				const now = this.cost(frame.place(), others);
+				const best = now ? this.findPlace(frame.box, others) : undefined;
+				if (best && this.cost(best, others) < now) frame.wanted = { x: best.x, y: best.y };
 			}
+			frame.show();
 		}
 	}
 
@@ -440,31 +442,30 @@ class Desk {
 		return this.frames.filter((f, i) => i < at || (f.moved && f !== frame)).map((f) => f.box);
 	}
 
-	/** How much a window at `box` covers of others; their title bars count more. */
-	private covering(box: Box, others: Box[]): number {
-		return others.reduce((sum, o) => sum + overlap(box, o) + 4 * overlap(box, { ...o, h: 32 }), 0);
+	/**
+	 * How bad a place is: the area covered of other windows, where their title
+	 * bars count five times, and the area below the pane twice. 0 is free.
+	 */
+	private cost(box: Box, others: Box[]): number {
+		const below = Math.max(0, box.y + box.h - (this.area.clientHeight - GAP));
+		return others.reduce((sum, o) => sum + overlap(box, o) + 4 * overlap(box, { ...o, h: BAR }), 2 * box.w * below);
 	}
 
 	/** Beside or below the other windows, else where it covers the least. */
-	private findPlace({ w, h }: Box, others: Box[]): { x: number; y: number } {
+	private findPlace({ w, h }: Box, others: Box[]): Box {
 		const maxX = Math.max(GAP, this.area.clientWidth - w - GAP);
-		const maxY = Math.max(GAP, this.area.clientHeight - h - GAP);
-		// Where all is full, steps down to the right keep the title bars visible
-		const step = GAP + others.length * 34;
-		const xs = [GAP, ...others.map((o) => o.x + o.w + GAP), step, maxX].filter((x) => x <= maxX);
-		const ys = [GAP, ...others.map((o) => o.y + o.h + GAP), step, maxY].filter((y) => y <= maxY);
+		const maxY = Math.max(GAP, this.area.clientHeight - MIN_HEIGHT - GAP);
+		const xs = [GAP, ...others.map((o) => o.x + o.w + GAP), maxX].filter((x) => x <= maxX);
+		const ys = [GAP, this.area.clientHeight - h - GAP, ...others.flatMap((o) => [o.y + o.h + GAP, o.y + BAR + 4])]
+			.filter((y) => y >= GAP && y <= maxY);
 		xs.sort((a, b) => a - b);
 		ys.sort((a, b) => a - b);
 
-		let best = { x: GAP, y: GAP };
-		let least = Infinity;
+		let best = { x: GAP, y: GAP, w, h };
 		for (const y of ys) {
 			for (const x of xs) {
-				const covered = this.covering({ x, y, w, h }, others);
-				if (covered < least) {
-					least = covered;
-					best = { x, y };
-				}
+				const box = { x, y, w, h };
+				if (this.cost(box, others) < this.cost(best, others)) best = box;
 			}
 		}
 		return best;
@@ -475,11 +476,14 @@ class Desk {
 class Frame {
 	readonly host = document.createElement("div");
 	readonly content: ShadowRoot;
-	/** Where it should be; show() keeps it inside the pane. */
+	/** Where it should be; place() keeps it in the pane. */
 	wanted = { x: GAP, y: GAP };
 	box: Box = { x: 0, y: 0, w: 0, h: 0 };
 	/** The user moved it: do not place it automatically any more. */
 	moved = false;
+	/** The user moved it partly out of the pane, to see what is below. */
+	private outside = false;
+	private scroller = document.createElement("div");
 	private desk: Desk;
 	private bar = document.createElement("div");
 	private titleText = document.createElement("span");
@@ -501,12 +505,11 @@ class Frame {
 			'<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.5"/></svg>';
 		this.bar.append(this.titleText, this.closeButton);
 
-		const box = document.createElement("div");
-		box.className = "content";
+		this.scroller.className = "content";
 		const inner = document.createElement("div");
-		box.append(inner);
+		this.scroller.append(inner);
 		this.content = inner.attachShadow({ mode: "open" });
-		shadow.append(this.bar, box);
+		shadow.append(this.bar, this.scroller);
 
 		this.setTitle("/dev/dom");
 		this.closeButton.addEventListener("click", onClose);
@@ -523,21 +526,50 @@ class Frame {
 		this.closeButton.setAttribute("aria-label", `Close ${text}`);
 	}
 
-	/** Put the window at its place, but always completely inside the pane. */
-	show() {
+	/** Take the size the window has if nothing limits it but the pane. */
+	measure() {
+		const { scrollTop } = this.scroller;
+		this.host.style.maxHeight = "";
+		this.box = { ...this.box, w: this.host.offsetWidth, h: this.host.offsetHeight };
+		this.scroller.scrollTop = scrollTop;
+	}
+
+	/** Where `wanted` is in a pane of the present size. */
+	place(): Box {
 		const { clientWidth, clientHeight } = this.desk.area;
-		const w = this.host.offsetWidth;
-		const h = this.host.offsetHeight;
-		const margin = this.moved ? 0 : GAP;
-		const x = Math.max(margin, Math.min(this.wanted.x, clientWidth - w - margin));
-		const y = Math.max(margin, Math.min(this.wanted.y, clientHeight - h - margin));
-		this.box = { x, y, w, h };
+		const { w, h } = this.box;
+		const between = (low: number, value: number, high: number) => Math.max(low, Math.min(value, high));
+		let { x, y } = this.wanted;
+		if (this.outside) {
+			// The user pushed it aside: a part of the title bar stays
+			x = between(100 - w, x, clientWidth - 100);
+			y = between(0, y, clientHeight - BAR);
+		} else {
+			const margin = this.moved ? 0 : GAP;
+			x = Math.max(margin, Math.min(x, clientWidth - w - margin));
+			y = Math.max(margin, Math.min(y, clientHeight - Math.min(h, this.moved ? h : MIN_HEIGHT) - margin));
+		}
+		return { x, y, w, h };
+	}
+
+	/** Put the window at its place; one that reaches below the pane scrolls. */
+	show() {
+		this.box = this.place();
+		const { x, y, h } = this.box;
 		this.host.style.transform = `translate(${x}px, ${y}px)`;
+		const room = this.desk.area.clientHeight - y - GAP;
+		if (!this.moved && h > room) {
+			this.host.style.maxHeight = `${room}px`;
+			this.box.h = this.host.offsetHeight;
+		}
 	}
 
 	private moveTo(x: number, y: number) {
+		const { clientWidth, clientHeight } = this.desk.area;
+		const { w, h } = this.box;
 		this.moved = true;
 		this.wanted = { x, y };
+		this.outside = x < 0 || y < 0 || x + w > clientWidth || y + h > clientHeight;
 		this.show();
 		this.wanted = { x: this.box.x, y: this.box.y };
 	}

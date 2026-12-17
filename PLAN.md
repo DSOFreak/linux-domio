@@ -24,7 +24,7 @@ ordinary device file. `echo` is enough to use it.
   limits in PROTOCOL.md. A program that writes fast is slowed down, one that does
   not read loses events.
 - **Windows place themselves** beside or below older ones. One that the user
-  moved stays, and all are kept inside when the pane changes.
+  moved stays. In a small pane they overlap, but every title bar stays in sight.
 
 ## Steps
 

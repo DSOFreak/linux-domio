@@ -353,7 +353,10 @@ test("windows are placed side by side and stay inside", async () => {
 	const [l, t] = list[0]!;
 	await page.drag(l + 50, t + 15, 5000, 5000);
 	list = await boxes();
-	assert.deepEqual([list[0]![2], list[0]![3]], [1000, 700]);
+	assert.deepEqual([list[0]![0], list[0]![1]], [900, 659], "a part of the title bar stays");
+	await page.drag(920, 670, l + 50, t + 15);
+	list = await boxes();
+	assert.ok(inside(list, 1000, 700), JSON.stringify(list));
 
 	await page.resize(400, 500);
 	list = await boxes();
@@ -361,6 +364,21 @@ test("windows are placed side by side and stay inside", async () => {
 	await page.resize(1000, 700);
 	list = await boxes();
 	assert.ok(inside(list, 1000, 700), JSON.stringify(list));
+});
+
+test("where there is no room, every title bar stays in sight", async () => {
+	await page.resize(390, 390);
+	const free = await inPage(`
+		for (let i = 0; i < 3; i++) {
+			const p = connect(); p.send("title " + i, "style root width 340px", "style root height 600px"); await p.sync(); await settled();
+		}
+		return frames_().map((f) => {
+			const r = f.getBoundingClientRect();
+			return [document.elementFromPoint(r.x + 60, r.y + 15) === f, r.bottom <= 390 - 16];
+		});
+	`);
+	await page.resize(1000, 700);
+	assert.deepEqual(free, [[true, true], [true, true], [true, true]]);
 });
 
 test("a window moves with the arrow keys", async () => {

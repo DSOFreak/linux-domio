@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // End to end: the built HTML file in Chromium, driven from the shell of Linux.
 //
-//   HTML=/path/to/mueller-embedded-dom-image.html node --test tests/linux.test.ts
+//   HTML=/path/to/snowglobe26-unkernel.html node --test tests/linux.test.ts
 //
 // SHOTS=/some/directory keeps screenshots.
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import { after, before, test } from "node:test";
 import { join, resolve } from "node:path";
 import { Browser, Guest, type Page, sleep } from "./browser.ts";
 
-const DEFAULT = "../../../meta-mueller-embedded/build/tmp/deploy/images/qemuarm64/mueller-embedded-dom-image.html";
+const DEFAULT = "../../../meta-mueller-embedded/build/tmp/deploy/images/unkernel/snowglobe26-unkernel.html";
 const html = resolve(process.env.HTML ?? join(import.meta.dirname, DEFAULT));
 
 let browser: Browser;

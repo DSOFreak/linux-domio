@@ -12,7 +12,7 @@ install:
 	install -m 0755 examples/dom-hello $(DESTDIR)$(prefix)/bin/
 
 # HTML is the file built by meta-mueller-embedded
-HTML ?= ../../meta-mueller-embedded/build/tmp/deploy/images/qemuarm64/mueller-embedded-dom-image.html
+HTML ?= ../../meta-mueller-embedded/build/tmp/deploy/images/unkernel/snowglobe26-unkernel.html
 check:
 	node --test tests/domio.test.ts
 

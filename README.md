@@ -35,8 +35,10 @@ the page does not serve the device. The device belongs to root, mode 0660.
 There are no loadable modules. Copy `driver/*.c`, `Kconfig` and `Makefile` to
 `drivers/dom/`, `dom_link.h` to `include/linux/`, add the directory to
 `drivers/Kconfig` and `drivers/Makefile`, and set `CONFIG_DOMIO=y`. It needs
-`CONFIG_VSOCKETS` and the transport of unkernel. `meta-mueller-embedded` does this
-with `kas/io-dom.yml`.
+`CONFIG_VSOCKETS` and the transport of unkernel. With Yocto,
+[meta-unkernel](https://github.com/DSOFreak/meta-unkernel) does this for a directory named in
+`UNKERNEL_EXTRA_DRIVERS`; [meta-mueller-embedded](https://github.com/DSOFreak/meta-mueller-embedded)
+shows how, and builds an HTML file to try it.
 
 In the page, once per boot:
 

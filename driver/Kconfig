@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0-only
+menu "Web page (DOM) drivers"
+	depends on VSOCKETS
+
+config DOM_LINK
+	bool
+	help
+	  Byte streams from drivers to the web page Linux runs in, as vsock
+	  connections to the host (linux/dom_link.h).
+
+config DOMIO
+	bool "/dev/dom: windows in the web page"
+	select DOM_LINK
+	help
+	  A character device through which programs draw into the web page that
+	  runs this kernel, and receive the user's input. Each open() is one
+	  window. The page must serve vsock port 7000.
+
+endmenu

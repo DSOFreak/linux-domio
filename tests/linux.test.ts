@@ -65,7 +65,7 @@ test("closing the descriptor removes the window", async () => {
 });
 
 test("several programs have a window each; killing one removes its own", async () => {
-	await guest.run("dom-hello & one=$!; dom-hello & two=$!; sleep 1");
+	await guest.run("dom-hello & one=$!; sleep 1; dom-hello & two=$!; sleep 1");
 	assert.deepEqual(await page.windows(), ["Hello", "Hello"]);
 	await page.clickInWindow("Hello", "count"); // finds the first
 	await sleep(300);

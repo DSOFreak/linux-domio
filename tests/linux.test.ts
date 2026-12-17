@@ -107,6 +107,9 @@ test("opening and closing 200 times leaks nothing", async () => {
 		await guest.run("sleep 1; echo 3 > /proc/sys/vm/drop_caches");
 		return Number(await guest.run("awk '/^MemFree/ { print $2 }' /proc/meminfo"));
 	};
+	// The snow globe, if it is there, keeps a connection of its own
+	await noWindows();
+	const connections = await page.eval("ioDom.vm.vsock.stats.open");
 	await open(200); // fills the caches
 	const before = await memory();
 	await open(200);
@@ -114,7 +117,7 @@ test("opening and closing 200 times leaks nothing", async () => {
 	console.log(`MemFree changed by ${-lost} KiB`);
 	assert.ok(lost < 200, `${lost} KiB lost`); // less than 1 KiB each; a socket takes more
 	await noWindows();
-	assert.equal(await page.eval("ioDom.vm.vsock.stats.open"), 0);
+	assert.equal(await page.eval("ioDom.vm.vsock.stats.open"), connections);
 	assert.equal(await page.eval("ioDom.vm.vsock.stats.violations"), 0);
 });
 

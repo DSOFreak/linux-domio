@@ -1,0 +1,30 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# The smallest useful program for /dev/dom: a greeting and a button that counts.
+
+# One open file is one window, for both directions: the script's output goes to
+# the page, and events come in on its input. The window lives until it ends.
+exec <>/dev/dom >&0
+
+cat <<'EOT'
+title Hello
+add greeting h2
+text greeting Hello from Linux
+add machine p
+add count button
+on count click
+EOT
+echo "text machine $(uname -sr), $(uname -m)"
+
+pressed=0
+echo "text count Pressed $pressed times"
+while read -r line; do
+	case $line in
+	"event click count"*)
+		pressed=$((pressed + 1))
+		echo "text count Pressed $pressed times"
+		;;
+	"event close root"*) exit ;;
+	"error "*) echo "dom-hello: ${line#error }" >&2 ;;
+	esac
+done

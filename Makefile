@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# The driver is built in the kernel tree (see README.md), the page side by the
+# page. This installs the example program and runs the tests.
+DESTDIR ?=
+prefix ?= /usr/local
+
+.PHONY: all install check
+all:
+
+install:
+	install -d $(DESTDIR)$(prefix)/bin
+	install -m 0755 examples/dom-hello $(DESTDIR)$(prefix)/bin/
+
+check:
+	node --test tests/domio.test.ts

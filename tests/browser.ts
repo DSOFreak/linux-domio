@@ -272,17 +272,17 @@ export class Guest {
 	/** Run a command line; returns what it printed. Throws if it fails. */
 	async run(command: string, timeout = 30000): Promise<string> {
 		const id = ++this.count;
-		// The quotes keep the echo of the command line from matching
-		await this.type(`${command}; echo "@""${id}:$?"\r`);
+		// Marks around the output; the quotes keep the echo of the command line
+		// itself from matching
+		await this.type(`echo "@""${id}<"; ${command}; echo "@""${id}>$?"\r`);
+		const marks = new RegExp(`@${id}<\n([^]*?)@${id}>(\\d+)`);
 		const end = Date.now() + timeout;
 		for (;;) {
 			const screen = await this.screen();
-			const match = new RegExp(`@${id}:(\\d+)`).exec(screen);
+			const match = marks.exec(screen);
 			if (match) {
-				const start = screen.lastIndexOf(`echo "@""${id}:`, match.index);
-				const output = screen.slice(screen.indexOf("\n", start) + 1, match.index);
-				if (match[1] !== "0") throw new Error(`exit code ${match[1]}: ${command}\n${output}`);
-				return output.trimEnd();
+				if (match[2] !== "0") throw new Error(`exit code ${match[2]}: ${command}\n${match[1]}`);
+				return match[1]!.trimEnd();
 			}
 			if (Date.now() > end) throw new Error(`timeout: ${command}\n${screen.slice(-2000)}`);
 			await sleep(50);

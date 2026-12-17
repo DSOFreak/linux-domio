@@ -4,12 +4,17 @@
 DESTDIR ?=
 prefix ?= /usr/local
 
-.PHONY: all install check
+.PHONY: all install check check-linux
 all:
 
 install:
 	install -d $(DESTDIR)$(prefix)/bin
 	install -m 0755 examples/dom-hello $(DESTDIR)$(prefix)/bin/
 
+# HTML is the file built by meta-mueller-embedded
+HTML ?= ../../meta-mueller-embedded/build/tmp/deploy/images/qemuarm64/mueller-embedded-dom-image.html
 check:
 	node --test tests/domio.test.ts
+
+check-linux:
+	HTML="$(HTML)" node --test tests/linux.test.ts
